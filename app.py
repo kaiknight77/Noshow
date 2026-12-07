@@ -1,3 +1,5 @@
+import os
+import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
@@ -5,15 +7,31 @@ import streamlit as st
 
 st.set_page_config(page_title="호텔 예약 취소 분석", layout="wide")
 
-# 한글 폰트 설정 (Windows: Malgun Gothic, Mac: AppleGothic)
-plt.rcParams["font.family"] = "Malgun Gothic"
-plt.rcParams["axes.unicode_minus"] = False
+
+# 나눔고딕 폰트 자동 다운로드 및 설정 함수
+@st.cache_resource
+def set_korean_font():
+  font_path = "NanumGothic.ttf"
+  if not os.path.exists(font_path):
+    import urllib.request
+
+    url = (
+        "https://github.com/google/fonts/raw/main/ofl/nanumgothic/NanumGothic-Regular.ttf"
+    )
+    urllib.request.urlretrieve(url, font_path)
+
+  fm.fontManager.addfont(font_path)
+  font_name = fm.FontProperties(fname=font_path).get_name()
+  plt.rc("font", family=font_name)
+  plt.rcParams["axes.unicode_minus"] = False
+
+
+set_korean_font()
 
 
 @st.cache_data
 def load_data():
   df = pd.read_csv("Hotel Reservations.csv")
-  # 이상치 제거 (2번 항목과 맞춤: 성인 0명, 객실 평균가 0원 제외)
   df_clean = df[(df["no_of_adults"] > 0) & (df["avg_price_per_room"] > 0)].copy()
   df_clean["canceled"] = (df_clean["booking_status"] == "Canceled").astype(int)
   return df, df_clean
